@@ -1,0 +1,10 @@
+{
+  "name": "CPF — Carrefour des Professionnels du Faso",
+  "short_name": "CPF",
+  "description": "Annuaire des professionnels, commerçants et artisans du Faso.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f8f5",
+  "theme_color": "#075b36",
+  "icons": []
+}
