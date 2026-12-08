@@ -11,7 +11,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD-1UDTCtH6SsdV2KvOah3H6ualk7k95e",
+  apiKey: "AIzaSyD-1UDTCtH6SsdV2KvOah3H6ualk7k95eE",
   authDomain: "cpf-burkina.firebaseapp.com",
   projectId: "cpf-burkina",
   storageBucket: "cpf-burkina.firebasestorage.app",
