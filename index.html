@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -5,15 +6,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#075b36">
   <meta name="description" content="CPF — Carrefour des Professionnels du Faso">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+
   <title>CPF — Carrefour des Professionnels du Faso</title>
 </head>
+
 <body>
 <header class="top">
-  <div class="brand"><span class="mark">CPF</span><span><b>CARREFOUR DES</b><small>PROFESSIONNELS DU FASO</small></span></div>
+  <div class="brand">
+    <span class="mark">CPF</span>
+    <span>
+      <b>CARREFOUR DES</b>
+      <small>PROFESSIONNELS DU FASO</small>
+    </span>
+  </div>
   <button id="openForm" class="btn small">＋ Publier</button>
 </header>
+
 <section class="hero">
   <span class="eyebrow">LE RÉSEAU DES PROFESSIONNELS DU FASO</span>
   <h1>Trouvez un professionnel.<br><em>Faites grandir</em> votre activité.</h1>
@@ -22,11 +34,22 @@
     <input id="searchInput" type="search" placeholder="Rechercher un métier, un produit…">
     <button id="searchBtn" aria-label="Rechercher">⌕</button>
   </div>
-  <div class="quick"><span>Simple</span><span>Local</span><span>Pour tous les métiers</span></div>
+  <div class="quick">
+    <span>Simple</span>
+    <span>Local</span>
+    <span>Pour tous les métiers</span>
+  </div>
 </section>
+
 <main>
   <section class="section">
-    <div class="section-head"><div><span class="eyebrow green">EXPLORER</span><h2>Catégories populaires</h2></div></div>
+    <div class="section-head">
+      <div>
+        <span class="eyebrow green">EXPLORER</span>
+        <h2>Catégories populaires</h2>
+      </div>
+    </div>
+
     <div class="categories" id="categories">
       <button class="category active" data-cat="Tous"><span>✦</span>Tous</button>
       <button class="category" data-cat="Commerce"><span>▣</span>Commerce</button>
@@ -36,31 +59,99 @@
       <button class="category" data-cat="Alimentation"><span>♧</span>Alimentation</button>
     </div>
   </section>
+
   <section class="section listings-section">
-    <div class="section-head"><div><span class="eyebrow green">ANNUAIRE</span><h2>Professionnels et annonces</h2></div><span id="resultCount" class="count"></span></div>
+    <div class="section-head">
+      <div>
+        <span class="eyebrow green">ANNUAIRE</span>
+        <h2>Professionnels et annonces</h2>
+      </div>
+      <span id="resultCount" class="count"></span>
+    </div>
+
     <div id="listingGrid" class="grid"></div>
-    <p id="emptyState" class="empty" hidden>Aucun résultat. Essayez un autre mot ou une autre catégorie.</p>
+    <p id="emptyState" class="empty" hidden>
+      Aucun résultat. Essayez un autre mot ou une autre catégorie.
+    </p>
   </section>
+
   <section class="join">
-    <div><span class="eyebrow">VOUS ÊTES PROFESSIONNEL ?</span><h2>Présentez votre activité sur CPF.</h2><p>Créez votre vitrine et permettez aux clients de vous trouver.</p></div>
+    <div>
+      <span class="eyebrow">VOUS ÊTES PROFESSIONNEL ?</span>
+      <h2>Présentez votre activité sur CPF.</h2>
+      <p>Créez votre vitrine et permettez aux clients de vous trouver.</p>
+    </div>
     <button id="joinBtn" class="btn light">Présenter mon activité</button>
   </section>
-  <section class="notice"><b>Information :</b> cette première version est une maquette fonctionnelle locale. Les comptes sécurisés, la publication en ligne partagée et les paiements ne sont pas encore activés.</section>
+
+  <section class="notice">
+    <b>Information :</b> CPF permet aux professionnels de présenter leurs activités et aux clients de découvrir les annonces publiées.
+  </section>
 </main>
-<footer><b>CPF</b> · Carrefour des Professionnels du Faso <span>© 2026</span></footer>
+
+<footer>
+  <b>CPF</b> · Carrefour des Professionnels du Faso
+  <span>© 2026</span>
+</footer>
 
 <dialog id="listingDialog">
   <form id="listingForm" method="dialog">
-    <div class="dialog-head"><div><span class="eyebrow green">NOUVELLE ANNONCE</span><h2>Présentez votre activité</h2></div><button type="button" class="close" id="closeDialog">×</button></div>
-    <label>Nom du professionnel ou de l'activité<input name="name" required maxlength="60" placeholder="Ex. Atelier de couture Awa"></label>
-    <label>Catégorie<select name="category" required><option value="">Choisir</option><option>Commerce</option><option>Artisanat</option><option>Bâtiment</option><option>Services</option><option>Alimentation</option></select></label>
-    <label>Ville<input name="city" required maxlength="50" placeholder="Ex. Ouagadougou"></label>
-    <label>Description<textarea name="description" required maxlength="240" rows="3" placeholder="Décrivez votre produit, métier ou service…"></textarea></label>
-    <label>Téléphone ou WhatsApp<input name="phone" required inputmode="tel" maxlength="20" placeholder="Ex. 70 00 00 00"></label>
-    <button class="btn full" type="submit">Ajouter à l'aperçu</button>
-    <p class="form-note">L'annonce sera enregistrée uniquement sur cet appareil pour cette démonstration.</p>
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow green">NOUVELLE ANNONCE</span>
+        <h2>Présentez votre activité</h2>
+      </div>
+      <button type="button" class="close" id="closeDialog">×</button>
+    </div>
+
+    <label>
+      Nom du professionnel ou de l'activité
+      <input name="name" required maxlength="60" placeholder="Ex. Atelier de couture Awa">
+    </label>
+
+    <label>
+      Catégorie
+      <select name="category" required>
+        <option value="">Choisir</option>
+        <option>Commerce</option>
+        <option>Artisanat</option>
+        <option>Bâtiment</option>
+        <option>Services</option>
+        <option>Alimentation</option>
+      </select>
+    </label>
+
+    <label>
+      Ville
+      <input name="city" required maxlength="50" placeholder="Ex. Ouagadougou">
+    </label>
+
+    <label>
+      Description
+      <textarea name="description" required maxlength="240" rows="3" placeholder="Décrivez votre produit, métier ou service…"></textarea>
+    </label>
+
+    <label>
+      Téléphone ou WhatsApp
+      <input name="phone" required inputmode="tel" maxlength="20" placeholder="Ex. 70 00 00 00">
+    </label>
+
+    <button class="btn full" type="submit">Publier mon annonce</button>
+    <p class="form-note">Votre annonce sera publiée après connexion.</p>
   </form>
 </dialog>
-<script type="module" src="app.js"></script>
+
+<script type="module" src="./app.js"></script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js")
+        .then(() => console.log("CPF : service worker activé"))
+        .catch(error => console.error("Service worker :", error));
+    });
+  }
+</script>
+
 </body>
 </html>
