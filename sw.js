@@ -1,12 +1,13 @@
 
-const CACHE = "cpf-v2";
+const CACHE = "cpf-v3";
 
 const FILES = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./icon.svg"
 ];
 
 self.addEventListener("install", event => {
