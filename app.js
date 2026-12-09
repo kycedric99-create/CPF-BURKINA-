@@ -1,27 +1,16 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
+  getAuth, GoogleAuthProvider, signInWithPopup,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
-  getFirestore,
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp
+  getFirestore, collection, addDoc, getDocs,
+  query, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// CONFIGURATION FIREBASE
 const firebaseConfig = {
   apiKey: "AIzaSyD-1UDTCtH6SsdV2KvOah3H6ualk7k95eE",
   authDomain: "cpf-burkina.firebaseapp.com",
@@ -32,7 +21,6 @@ const firebaseConfig = {
   measurementId: "G-2TVZ98JC5H"
 };
 
-// INITIALISATION
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -45,58 +33,105 @@ const grid = document.querySelector("#listingGrid");
 const search = document.querySelector("#searchInput");
 const dlg = document.querySelector("#listingDialog");
 
-// PROTECTION DES TEXTES
 function safe(v) {
-  return String(v ?? "").replace(/[&<>"']/g, c =>
-    ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[c])
-  );
+  return String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  }[c]));
 }
 
-// AFFICHAGE DES ANNONCES
+function whatsappLink(phone) {
+  const number = String(phone || "").replace(/\D/g, "");
+  if (!number) return "";
+  const international = number.startsWith("226")
+    ? number
+    : "226" + number;
+  return "https://wa.me/" + international;
+}
+
 function render() {
   if (!grid || !search) return;
 
-  const q = search.value.trim().toLocaleLowerCase("fr");
+  const term = search.value.trim().toLocaleLowerCase("fr");
 
   const shown = listings.filter(x =>
     (selected === "Tous" || x.category === selected) &&
     [x.name, x.category, x.city, x.description]
-      .join(" ")
-      .toLocaleLowerCase("fr")
-      .includes(q)
+      .join(" ").toLocaleLowerCase("fr").includes(term)
   );
 
   document.querySelector("#resultCount").textContent =
     shown.length + " résultat(s)";
 
-  document.querySelector("#emptyState").hidden =
-    shown.length > 0;
+  document.querySelector("#emptyState").hidden = shown.length > 0;
 
-  grid.innerHTML = shown.map(x => `
-    <article class="listing">
-      <div class="listing-top">
-        <span class="tag">${safe(x.category)}</span>
-        <span class="city">${safe(x.city)}</span>
-      </div>
+  grid.innerHTML = shown.map(x => {
+    const link = whatsappLink(x.phone);
 
-      <h3>${safe(x.name)}</h3>
-      <p>${safe(x.description)}</p>
+    return `
+      <article class="listing">
+        <div class="listing-top">
+          <span class="tag">${safe(x.category)}</span>
+          <span class="city">📍 ${safe(x.city)}</span>
+        </div>
 
-      <a class="contact"
-         href="https://wa.me/${safe(String(x.phone || "").replace(/\D/g, ""))}">
-        Contacter sur WhatsApp
-      </a>
-    </article>
-  `).join("");
+        <h3>${safe(x.name)}</h3>
+        <p>${safe(x.description)}</p>
+
+        <button class="details-btn" data-id="${safe(x.id)}">
+          Voir la fiche professionnelle
+        </button>
+
+        ${link ? `
+          <a class="contact" href="${safe(link)}"
+             target="_blank" rel="noopener">
+            Contacter sur WhatsApp
+          </a>
+        ` : `<span class="contact disabled">Numéro indisponible</span>`}
+      </article>
+    `;
+  }).join("");
+
+  grid.querySelectorAll(".details-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      const item = listings.find(x => x.id === button.dataset.id);
+      if (item) showDetails(item);
+    });
+  });
 }
 
-// CHARGEMENT DEPUIS FIREBASE
+function showDetails(x) {
+  const link = whatsappLink(x.phone);
+
+  const old = document.querySelector("#cpfDetails");
+  if (old) old.remove();
+
+  const box = document.createElement("dialog");
+  box.id = "cpfDetails";
+  box.innerHTML = `
+    <div class="details-content">
+      <button class="close details-close" aria-label="Fermer">×</button>
+      <span class="eyebrow green">FICHE PROFESSIONNELLE</span>
+      <h2>${safe(x.name)}</h2>
+      <p><b>Métier :</b> ${safe(x.category)}</p>
+      <p><b>Ville :</b> ${safe(x.city)}</p>
+      <p><b>Description :</b></p>
+      <p>${safe(x.description)}</p>
+      ${link ? `
+        <a class="btn details-whatsapp" href="${safe(link)}"
+           target="_blank" rel="noopener">
+          Contacter sur WhatsApp
+        </a>
+      ` : ""}
+    </div>
+  `;
+
+  document.body.appendChild(box);
+  box.querySelector(".details-close").onclick = () => box.close();
+  box.addEventListener("close", () => box.remove(), { once: true });
+  box.showModal();
+}
+
 async function loadListings() {
   try {
     const q = query(
@@ -115,17 +150,15 @@ async function loadListings() {
       (b.createdAt?.seconds || 0) -
       (a.createdAt?.seconds || 0)
     );
-
   } catch (error) {
-    console.error("Erreur de chargement :", error);
+    console.error(error);
     listings = [];
-    alert("Impossible de charger les annonces. Vérifie ta connexion Internet.");
+    alert("Impossible de charger les annonces. Vérifie Internet.");
   }
 
   render();
 }
 
-// BOUTONS DE CONNEXION
 function setupAccountButtons() {
   let area = document.querySelector("#cpfAccount");
 
@@ -134,7 +167,6 @@ function setupAccountButtons() {
     area.id = "cpfAccount";
     area.style.cssText =
       "padding:12px 5vw;background:#fff;text-align:right;border-bottom:1px solid #eee";
-
     document.querySelector(".top").after(area);
   }
 
@@ -147,80 +179,60 @@ function setupAccountButtons() {
        <button id="cpfEmail" class="btn small">Connexion e-mail</button>`;
 
   if (currentUser) {
-    document.querySelector("#cpfLogout").onclick =
-      async () => {
-        await signOut(auth);
-      };
-
+    document.querySelector("#cpfLogout").onclick = async () => {
+      await signOut(auth);
+    };
   } else {
-    document.querySelector("#cpfGoogle").onclick =
-      async () => {
-        try {
-          await signInWithPopup(auth, new GoogleAuthProvider());
-        } catch (e) {
-          alert("Connexion Google impossible : " + e.message);
+    document.querySelector("#cpfGoogle").onclick = async () => {
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (e) {
+        alert("Connexion Google impossible : " + e.message);
+      }
+    };
+
+    document.querySelector("#cpfEmail").onclick = async () => {
+      const mode = prompt("Tape 1 pour créer un compte ou 2 pour te connecter.");
+      if (mode !== "1" && mode !== "2") return;
+
+      const email = prompt("Ton adresse e-mail :");
+      if (!email) return;
+
+      const password = prompt("Ton mot de passe :");
+      if (!password) return;
+
+      try {
+        if (mode === "1") {
+          await createUserWithEmailAndPassword(auth, email.trim(), password);
+        } else {
+          await signInWithEmailAndPassword(auth, email.trim(), password);
         }
-      };
-
-    document.querySelector("#cpfEmail").onclick =
-      async () => {
-        const mode = prompt(
-          "Tape 1 pour créer un compte ou 2 pour te connecter."
-        );
-
-        if (mode !== "1" && mode !== "2") return;
-
-        const email = prompt("Ton adresse e-mail :");
-        if (!email) return;
-
-        const password = prompt("Ton mot de passe :");
-        if (!password) return;
-
-        try {
-          if (mode === "1") {
-            await createUserWithEmailAndPassword(
-              auth,
-              email.trim(),
-              password
-            );
-          } else {
-            await signInWithEmailAndPassword(
-              auth,
-              email.trim(),
-              password
-            );
-          }
-        } catch (e) {
-          alert("Problème de connexion : " + e.message);
-        }
-      };
+      } catch (e) {
+        alert("Problème de connexion : " + e.message);
+      }
+    };
   }
 }
 
-// FILTRES DES CATÉGORIES
-document.querySelectorAll(".category").forEach(b => {
-  b.addEventListener("click", () => {
+document.querySelectorAll(".category").forEach(button => {
+  button.addEventListener("click", () => {
     document.querySelectorAll(".category").forEach(x =>
       x.classList.remove("active")
     );
-
-    b.classList.add("active");
-    selected = b.dataset.cat;
+    button.classList.add("active");
+    selected = button.dataset.cat;
     render();
   });
 });
 
-// RECHERCHE
 document.querySelector("#searchBtn").addEventListener("click", render);
 search.addEventListener("input", render);
 
-// OUVERTURE DU FORMULAIRE
 function openForm() {
   if (!currentUser) {
     alert("Connecte-toi d'abord pour publier une annonce.");
     return;
   }
-
   dlg.showModal();
 }
 
@@ -231,11 +243,8 @@ document.querySelector("#closeDialog").addEventListener("click", () => {
   dlg.close();
 });
 
-// PUBLICATION D'UNE ANNONCE
 document.querySelector("#listingForm").addEventListener("submit", async e => {
   e.preventDefault();
-
-  // IMPORTANT : conserver le formulaire avant les opérations asynchrones
   const form = e.currentTarget;
 
   if (!currentUser) {
@@ -258,35 +267,25 @@ document.querySelector("#listingForm").addEventListener("submit", async e => {
 
   try {
     await addDoc(collection(db, "annonces"), item);
-
-    // CORRECTION : utiliser form.reset(), et non e.currentTarget.reset()
     form.reset();
-
     dlg.close();
-
     await loadListings();
-
     alert("Annonce publiée avec succès !");
-
   } catch (error) {
-    console.error("Erreur de publication :", error);
-
+    console.error(error);
     alert("Publication impossible : " + error.message);
   }
 });
 
-// SURVEILLANCE DE LA CONNEXION
 onAuthStateChanged(auth, async user => {
   currentUser = user;
   setupAccountButtons();
   await loadListings();
 });
 
-// SERVICE WORKER
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(console.error);
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
   });
-        }
-      
+    }
+                                                        
