@@ -18,8 +18,12 @@ import {
   getDocs,
   query,
   where,
-  serverTimestamp
+  serverTimestamp,
+  doc,
+  updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// CONFIGURATION FIREBASE
 
 const firebaseConfig = {
   apiKey: "AIzaSyD-1UDTCtH6SsdV2KvOah3H6ualk7k95eE",
@@ -35,6 +39,11 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+// IDENTIFIANT ADMINISTRATEUR
+// Les règles Firestore restent la véritable protection.
+
+const ADMIN_UID = "8ot4szYQjKbfkzpMGy5C5SYBak82";
+
 let listings = [];
 let selected = "Tous";
 let currentUser = null;
@@ -42,6 +51,8 @@ let currentUser = null;
 const grid = document.querySelector("#listingGrid");
 const search = document.querySelector("#searchInput");
 const dlg = document.querySelector("#listingDialog");
+
+// PROTECTION DU TEXTE AFFICHÉ
 
 function safe(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({
@@ -371,6 +382,191 @@ function setupAccountButtons() {
   }
 }
 
+// AFFICHAGE DES DEMANDES D'ABONNEMENT POUR L'ADMIN
+
+async function loadAdminPayments() {
+  const area = document.querySelector("#cpfAdminPayments");
+
+  if (!area || !currentUser ||
+      currentUser.uid !== ADMIN_UID) {
+    return;
+  }
+
+  area.innerHTML = `
+    <h3>Chargement des demandes...</h3>
+  `;
+
+  try {
+    const result = await getDocs(
+      collection(db, "paiements")
+    );
+
+    const payments = result.docs.map(d => ({
+      id: d.id,
+      ...d.data()
+    }));
+
+    payments.sort((a, b) =>
+      (b.createdAt?.seconds || 0) -
+      (a.createdAt?.seconds || 0)
+    );
+
+    if (payments.length === 0) {
+      area.innerHTML = `
+        <h3>Demandes de paiement</h3>
+        <p>Aucune demande pour le moment.</p>
+      `;
+      return;
+    }
+
+    area.innerHTML = `
+      <h3>Demandes de paiement (${payments.length})</h3>
+
+      <p style="font-size:13px">
+        Vérifie chaque transaction dans le compte de réception
+        avant de choisir Valider.
+      </p>
+
+      <div id="cpfPaymentList"></div>
+    `;
+
+    const list = area.querySelector("#cpfPaymentList");
+
+    list.innerHTML = payments.map(p => {
+      const date = p.createdAt?.toDate
+        ? p.createdAt.toDate().toLocaleString("fr-FR")
+        : "Date indisponible";
+
+      const statusLabel = {
+        pending: "En attente",
+        validated: "Validée",
+        rejected: "Rejetée"
+      }[p.status] || "Statut inconnu";
+
+      return `
+        <article style="
+          padding:15px;
+          margin:12px 0;
+          border:1px solid #ddd;
+          border-radius:12px;
+          background:white;
+        ">
+
+          <p><b>Montant :</b> ${safe(p.amount)} FCFA</p>
+
+          <p><b>Opérateur :</b> ${safe(p.operator)}</p>
+
+          <p><b>Numéro expéditeur :</b>
+            ${safe(p.senderPhone)}</p>
+
+          <p><b>Référence :</b>
+            ${safe(p.transactionId)}</p>
+
+          <p><b>Identifiant professionnel :</b>
+            ${safe(p.ownerId)}</p>
+
+          <p><b>Date de demande :</b>
+            ${safe(date)}</p>
+
+          <p><b>Statut :</b>
+            ${safe(statusLabel)}</p>
+
+          ${p.status === "pending" ? `
+            <div style="
+              display:flex;
+              gap:8px;
+              flex-wrap:wrap;
+              margin-top:12px;
+            ">
+
+              <button
+                class="btn cpf-validate"
+                data-id="${safe(p.id)}"
+                style="background:#087443">
+                Valider
+              </button>
+
+              <button
+                class="btn cpf-reject"
+                data-id="${safe(p.id)}"
+                style="background:#b3261e">
+                Rejeter
+              </button>
+
+            </div>
+          ` : ""}
+
+        </article>
+      `;
+    }).join("");
+
+    list.querySelectorAll(".cpf-validate").forEach(button => {
+      button.addEventListener("click", () => {
+        changePaymentStatus(button.dataset.id, "validated");
+      });
+    });
+
+    list.querySelectorAll(".cpf-reject").forEach(button => {
+      button.addEventListener("click", () => {
+        changePaymentStatus(button.dataset.id, "rejected");
+      });
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    area.innerHTML = `
+      <h3>Impossible de charger les demandes.</h3>
+      <p>${safe(error.message)}</p>
+    `;
+  }
+}
+
+// VALIDATION OU REJET D'UNE DEMANDE
+
+async function changePaymentStatus(paymentId, newStatus) {
+  if (!currentUser || currentUser.uid !== ADMIN_UID) {
+    alert("Accès administrateur refusé.");
+    return;
+  }
+
+  const action = newStatus === "validated"
+    ? "valider"
+    : "rejeter";
+
+  const confirmation = confirm(
+    "As-tu vérifié la transaction dans le compte de réception " +
+    "et souhaites-tu " + action + " cette demande ?"
+  );
+
+  if (!confirmation) return;
+
+  try {
+    await updateDoc(
+      doc(db, "paiements", paymentId),
+      {
+        status: newStatus,
+        validatedAt: serverTimestamp()
+      }
+    );
+
+    alert(
+      newStatus === "validated"
+        ? "Demande validée."
+        : "Demande rejetée."
+    );
+
+    await loadAdminPayments();
+
+  } catch (error) {
+    console.error(error);
+
+    alert(
+      "Modification impossible : " + error.message
+    );
+  }
+}
+
 // DEMANDE D'ABONNEMENT
 
 async function setupPaymentSection() {
@@ -389,6 +585,10 @@ async function setupPaymentSection() {
 
   if (!currentUser) {
     area.innerHTML = "";
+
+    const adminArea = document.querySelector("#cpfAdminPayments");
+    if (adminArea) adminArea.remove();
+
     return;
   }
 
@@ -403,10 +603,7 @@ async function setupPaymentSection() {
 
       <h3>Abonnement professionnel</h3>
 
-      <p>
-        Montant :
-        <b>1 000 FCFA par mois</b>
-      </p>
+      <p>Montant : <b>1 000 FCFA par mois</b></p>
 
       <p style="font-size:14px">
         Les professionnels peuvent demander leur abonnement
@@ -419,30 +616,25 @@ async function setupPaymentSection() {
         border-radius:10px;
         font-size:13px;
       ">
-        Attention : n'effectue aucun transfert tant que
-        CPF ne t'a pas communiqué un numéro de réception
-        officiel et autorisé.
+        N'effectue aucun transfert tant que CPF ne t'a pas
+        communiqué un numéro de réception officiel et autorisé.
       </p>
 
       <form id="cpfPaymentForm">
 
         <label>Opérateur</label>
 
-        <input
-          value="Orange Money"
-          disabled
+        <input value="Orange Money" disabled
           style="
             box-sizing:border-box;
             width:100%;
             padding:12px;
             margin:8px 0 15px;
-          "
-        >
+          ">
 
         <label>Numéro ayant envoyé l'argent</label>
 
-        <input
-          name="senderPhone"
+        <input name="senderPhone"
           type="tel"
           required
           minlength="8"
@@ -453,13 +645,11 @@ async function setupPaymentSection() {
             width:100%;
             padding:12px;
             margin:8px 0 15px;
-          "
-        >
+          ">
 
         <label>Référence de transaction</label>
 
-        <input
-          name="transactionId"
+        <input name="transactionId"
           type="text"
           required
           minlength="4"
@@ -470,21 +660,16 @@ async function setupPaymentSection() {
             width:100%;
             padding:12px;
             margin:8px 0 15px;
-          "
-        >
+          ">
 
-        <button
-          type="submit"
-          class="btn"
+        <button type="submit" class="btn"
           style="width:100%">
           Envoyer ma demande
         </button>
 
       </form>
 
-      <p id="cpfPaymentMessage"
-        style="font-size:13px">
-      </p>
+      <p id="cpfPaymentMessage" style="font-size:13px"></p>
 
     </section>
   `;
@@ -508,9 +693,7 @@ async function setupPaymentSection() {
     const button = form.querySelector("button");
 
     if (!currentUser) {
-      message.textContent =
-        "Connecte-toi d'abord.";
-
+      message.textContent = "Connecte-toi d'abord.";
       return;
     }
 
@@ -518,7 +701,6 @@ async function setupPaymentSection() {
         transactionId.length < 4) {
       message.textContent =
         "Vérifie les informations saisies.";
-
       return;
     }
 
@@ -541,9 +723,7 @@ async function setupPaymentSection() {
       message.textContent =
         "Demande enregistrée. En attente de vérification.";
 
-      alert(
-        "Ta demande a été enregistrée avec succès."
-      );
+      alert("Demande enregistrée avec succès.");
 
     } catch (error) {
       console.error(error);
@@ -556,6 +736,41 @@ async function setupPaymentSection() {
       button.textContent = "Envoyer ma demande";
     }
   });
+
+  // ESPACE ADMINISTRATEUR
+
+  if (currentUser.uid === ADMIN_UID) {
+    let adminArea =
+      document.querySelector("#cpfAdminPayments");
+
+    if (!adminArea) {
+      adminArea = document.createElement("section");
+      adminArea.id = "cpfAdminPayments";
+
+      adminArea.style.cssText = `
+        margin:15px 5vw;
+        padding:20px;
+        border:2px solid #075b36;
+        border-radius:16px;
+        background:#f7faf7;
+      `;
+
+      area.after(adminArea);
+    }
+
+    adminArea.innerHTML = `
+      <h2>Administration CPF</h2>
+      <p>Gestion des demandes d'abonnement.</p>
+    `;
+
+    await loadAdminPayments();
+
+  } else {
+    const adminArea =
+      document.querySelector("#cpfAdminPayments");
+
+    if (adminArea) adminArea.remove();
+  }
 }
 
 // FILTRES PAR CATÉGORIE
@@ -594,7 +809,6 @@ function openForm() {
     alert(
       "Connecte-toi d'abord pour publier une annonce."
     );
-
     return;
   }
 
@@ -648,7 +862,6 @@ document.querySelector("#listingForm")
       );
 
       form.reset();
-
       dlg.close();
 
       await loadListings();
@@ -684,5 +897,4 @@ if ("serviceWorker" in navigator) {
       .register("./sw.js")
       .catch(console.error);
   });
-                             }
-  
+}
