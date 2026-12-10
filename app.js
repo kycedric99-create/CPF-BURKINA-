@@ -2,14 +2,23 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup,
-  createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
-  getFirestore, collection, addDoc, getDocs,
-  query, where, serverTimestamp
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -46,6 +55,7 @@ function safe(v) {
 
 function whatsappLink(phone) {
   const number = String(phone || "").replace(/\D/g, "");
+
   if (!number) return "";
 
   const international = number.startsWith("226")
@@ -55,6 +65,8 @@ function whatsappLink(phone) {
   return "https://wa.me/" + international;
 }
 
+// AFFICHAGE DES ANNONCES
+
 function render() {
   if (!grid || !search) return;
 
@@ -63,35 +75,47 @@ function render() {
   const shown = listings.filter(x =>
     (selected === "Tous" || x.category === selected) &&
     [x.name, x.category, x.city, x.description]
-      .join(" ").toLocaleLowerCase("fr").includes(term)
+      .join(" ")
+      .toLocaleLowerCase("fr")
+      .includes(term)
   );
 
-  document.querySelector("#resultCount").textContent =
-    shown.length + " résultat(s)";
+  const count = document.querySelector("#resultCount");
+  const empty = document.querySelector("#emptyState");
 
-  document.querySelector("#emptyState").hidden =
-    shown.length > 0;
+  if (count) {
+    count.textContent = shown.length + " résultat(s)";
+  }
+
+  if (empty) {
+    empty.hidden = shown.length > 0;
+  }
 
   grid.innerHTML = shown.map(x => {
     const link = whatsappLink(x.phone);
 
     return `
       <article class="listing">
+
         <div class="listing-top">
           <span class="tag">${safe(x.category)}</span>
           <span class="city">📍 ${safe(x.city)}</span>
         </div>
 
         <h3>${safe(x.name)}</h3>
+
         <p>${safe(x.description)}</p>
 
-        <button class="details-btn" data-id="${safe(x.id)}">
+        <button class="details-btn"
+          data-id="${safe(x.id)}">
           Voir la fiche professionnelle
         </button>
 
         ${link ? `
-          <a class="contact" href="${safe(link)}"
-             target="_blank" rel="noopener">
+          <a class="contact"
+            href="${safe(link)}"
+            target="_blank"
+            rel="noopener">
             Contacter sur WhatsApp
           </a>
         ` : `
@@ -99,6 +123,7 @@ function render() {
             Numéro indisponible
           </span>
         `}
+
       </article>
     `;
   }).join("");
@@ -114,6 +139,8 @@ function render() {
   });
 }
 
+// FICHE PROFESSIONNELLE
+
 function showDetails(x) {
   const link = whatsappLink(x.phone);
 
@@ -124,29 +151,27 @@ function showDetails(x) {
   box.id = "cpfDetails";
 
   box.style.cssText = `
-    box-sizing: border-box;
-    width: 92vw;
-    max-width: 520px;
-    max-height: 82vh;
-    padding: 0;
-    border: none;
-    border-radius: 22px;
-    overflow: hidden;
-    margin: auto;
-    background: white;
-    overscroll-behavior: contain;
+    box-sizing:border-box;
+    width:92vw;
+    max-width:520px;
+    max-height:82vh;
+    padding:0;
+    border:none;
+    border-radius:22px;
+    overflow:hidden;
+    margin:auto;
+    background:white;
   `;
 
   box.innerHTML = `
-    <div class="details-content"
-      style="
-        position: relative;
-        box-sizing: border-box;
-        width: 100%;
-        max-height: 82vh;
-        overflow-y: auto;
-        padding: 48px 20px 24px;
-      ">
+    <div style="
+      position:relative;
+      box-sizing:border-box;
+      width:100%;
+      max-height:82vh;
+      overflow-y:auto;
+      padding:48px 20px 24px;
+    ">
 
       <button type="button"
         class="close details-close"
@@ -169,18 +194,17 @@ function showDetails(x) {
       ${link ? `
         <a class="btn details-whatsapp"
           style="
-            display: flex;
-            box-sizing: border-box;
-            width: 100%;
-            min-height: 54px;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 14px;
-            margin-top: 20px;
-            border-radius: 14px;
-            text-decoration: none;
-            white-space: normal;
+            display:flex;
+            box-sizing:border-box;
+            width:100%;
+            min-height:54px;
+            justify-content:center;
+            align-items:center;
+            text-align:center;
+            padding:14px;
+            margin-top:20px;
+            border-radius:14px;
+            text-decoration:none;
           "
           href="${safe(link)}"
           target="_blank"
@@ -190,23 +214,22 @@ function showDetails(x) {
       ` : `
         <p>Numéro WhatsApp indisponible.</p>
       `}
+
     </div>
   `;
 
   const closeButton = box.querySelector(".details-close");
 
   closeButton.style.cssText = `
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    z-index: 10;
+    position:absolute;
+    top:12px;
+    right:12px;
+    z-index:10;
   `;
 
   document.body.appendChild(box);
 
-  closeButton.onclick = () => {
-    box.close();
-  };
+  closeButton.onclick = () => box.close();
 
   box.addEventListener("close", () => {
     box.remove();
@@ -214,6 +237,8 @@ function showDetails(x) {
 
   box.showModal();
 }
+
+// CHARGEMENT DES ANNONCES
 
 async function loadListings() {
   try {
@@ -236,6 +261,7 @@ async function loadListings() {
 
   } catch (error) {
     console.error(error);
+
     listings = [];
 
     alert(
@@ -245,6 +271,8 @@ async function loadListings() {
 
   render();
 }
+
+// CONNEXION ET COMPTE
 
 function setupAccountButtons() {
   let area = document.querySelector("#cpfAccount");
@@ -256,22 +284,34 @@ function setupAccountButtons() {
     area.style.cssText =
       "padding:12px 5vw;background:#fff;text-align:right;border-bottom:1px solid #eee";
 
-    document.querySelector(".top").after(area);
+    const top = document.querySelector(".top");
+
+    if (top) {
+      top.after(area);
+    } else {
+      document.body.prepend(area);
+    }
   }
 
   area.innerHTML = currentUser
-    ? `<span style="font-size:12px;margin-right:10px">
-         Connecté : ${safe(currentUser.email || "Google")}
-       </span>
-       <button id="cpfLogout" class="btn small">
-         Déconnexion
-       </button>`
-    : `<button id="cpfGoogle" class="btn small">
-         Connexion Google
-       </button>
-       <button id="cpfEmail" class="btn small">
-         Connexion e-mail
-       </button>`;
+    ? `
+      <span style="font-size:12px;margin-right:10px">
+        Connecté : ${safe(currentUser.email || "Google")}
+      </span>
+
+      <button id="cpfLogout" class="btn small">
+        Déconnexion
+      </button>
+    `
+    : `
+      <button id="cpfGoogle" class="btn small">
+        Connexion Google
+      </button>
+
+      <button id="cpfEmail" class="btn small">
+        Connexion e-mail
+      </button>
+    `;
 
   if (currentUser) {
     document.querySelector("#cpfLogout").onclick =
@@ -311,11 +351,15 @@ function setupAccountButtons() {
         try {
           if (mode === "1") {
             await createUserWithEmailAndPassword(
-              auth, email.trim(), password
+              auth,
+              email.trim(),
+              password
             );
           } else {
             await signInWithEmailAndPassword(
-              auth, email.trim(), password
+              auth,
+              email.trim(),
+              password
             );
           }
         } catch (e) {
@@ -327,28 +371,230 @@ function setupAccountButtons() {
   }
 }
 
+// DEMANDE D'ABONNEMENT
+
+async function setupPaymentSection() {
+  let area = document.querySelector("#cpfPaymentArea");
+
+  if (!area) {
+    area = document.createElement("div");
+    area.id = "cpfPaymentArea";
+
+    const account = document.querySelector("#cpfAccount");
+
+    if (account) {
+      account.after(area);
+    }
+  }
+
+  if (!currentUser) {
+    area.innerHTML = "";
+    return;
+  }
+
+  area.innerHTML = `
+    <section style="
+      margin:15px 5vw;
+      padding:20px;
+      background:white;
+      border:1px solid #ddd;
+      border-radius:16px;
+    ">
+
+      <h3>Abonnement professionnel</h3>
+
+      <p>
+        Montant :
+        <b>1 000 FCFA par mois</b>
+      </p>
+
+      <p style="font-size:14px">
+        Les professionnels peuvent demander leur abonnement
+        depuis cet espace.
+      </p>
+
+      <p style="
+        padding:12px;
+        background:#fff5d8;
+        border-radius:10px;
+        font-size:13px;
+      ">
+        Attention : n'effectue aucun transfert tant que
+        CPF ne t'a pas communiqué un numéro de réception
+        officiel et autorisé.
+      </p>
+
+      <form id="cpfPaymentForm">
+
+        <label>Opérateur</label>
+
+        <input
+          value="Orange Money"
+          disabled
+          style="
+            box-sizing:border-box;
+            width:100%;
+            padding:12px;
+            margin:8px 0 15px;
+          "
+        >
+
+        <label>Numéro ayant envoyé l'argent</label>
+
+        <input
+          name="senderPhone"
+          type="tel"
+          required
+          minlength="8"
+          maxlength="20"
+          placeholder="Ton numéro Orange Money"
+          style="
+            box-sizing:border-box;
+            width:100%;
+            padding:12px;
+            margin:8px 0 15px;
+          "
+        >
+
+        <label>Référence de transaction</label>
+
+        <input
+          name="transactionId"
+          type="text"
+          required
+          minlength="4"
+          maxlength="100"
+          placeholder="Référence de transaction"
+          style="
+            box-sizing:border-box;
+            width:100%;
+            padding:12px;
+            margin:8px 0 15px;
+          "
+        >
+
+        <button
+          type="submit"
+          class="btn"
+          style="width:100%">
+          Envoyer ma demande
+        </button>
+
+      </form>
+
+      <p id="cpfPaymentMessage"
+        style="font-size:13px">
+      </p>
+
+    </section>
+  `;
+
+  const form = document.querySelector("#cpfPaymentForm");
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const data = new FormData(form);
+
+    const senderPhone =
+      String(data.get("senderPhone") || "").trim();
+
+    const transactionId =
+      String(data.get("transactionId") || "").trim();
+
+    const message =
+      document.querySelector("#cpfPaymentMessage");
+
+    const button = form.querySelector("button");
+
+    if (!currentUser) {
+      message.textContent =
+        "Connecte-toi d'abord.";
+
+      return;
+    }
+
+    if (senderPhone.length < 8 ||
+        transactionId.length < 4) {
+      message.textContent =
+        "Vérifie les informations saisies.";
+
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Envoi en cours...";
+
+    try {
+      await addDoc(collection(db, "paiements"), {
+        ownerId: currentUser.uid,
+        amount: 1000,
+        operator: "Orange Money",
+        senderPhone: senderPhone,
+        transactionId: transactionId,
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+
+      form.reset();
+
+      message.textContent =
+        "Demande enregistrée. En attente de vérification.";
+
+      alert(
+        "Ta demande a été enregistrée avec succès."
+      );
+
+    } catch (error) {
+      console.error(error);
+
+      message.textContent =
+        "Erreur lors de l'envoi : " + error.message;
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "Envoyer ma demande";
+    }
+  });
+}
+
+// FILTRES PAR CATÉGORIE
+
 document.querySelectorAll(".category").forEach(button => {
   button.addEventListener("click", () => {
+
     document.querySelectorAll(".category").forEach(x =>
       x.classList.remove("active")
     );
 
     button.classList.add("active");
+
     selected = button.dataset.cat;
+
     render();
   });
 });
 
-document.querySelector("#searchBtn")
-  .addEventListener("click", render);
+// RECHERCHE
 
-search.addEventListener("input", render);
+const searchBtn = document.querySelector("#searchBtn");
+
+if (searchBtn) {
+  searchBtn.addEventListener("click", render);
+}
+
+if (search) {
+  search.addEventListener("input", render);
+}
+
+// OUVERTURE DU FORMULAIRE D'ANNONCE
 
 function openForm() {
   if (!currentUser) {
     alert(
       "Connecte-toi d'abord pour publier une annonce."
     );
+
     return;
   }
 
@@ -366,8 +612,11 @@ document.querySelector("#closeDialog")
     dlg.close();
   });
 
+// PUBLICATION D'ANNONCE
+
 document.querySelector("#listingForm")
   .addEventListener("submit", async e => {
+
     e.preventDefault();
 
     const form = e.currentTarget;
@@ -399,6 +648,7 @@ document.querySelector("#listingForm")
       );
 
       form.reset();
+
       dlg.close();
 
       await loadListings();
@@ -414,11 +664,19 @@ document.querySelector("#listingForm")
     }
   });
 
+// ÉTAT DE CONNEXION
+
 onAuthStateChanged(auth, async user => {
   currentUser = user;
+
   setupAccountButtons();
+
+  await setupPaymentSection();
+
   await loadListings();
 });
+
+// SERVICE WORKER
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -426,5 +684,5 @@ if ("serviceWorker" in navigator) {
       .register("./sw.js")
       .catch(console.error);
   });
-                                    }
-    
+        }
+      
