@@ -684,5 +684,5 @@ if ("serviceWorker" in navigator) {
       .register("./sw.js")
       .catch(console.error);
   });
-        }
-      
+                             }
+  
